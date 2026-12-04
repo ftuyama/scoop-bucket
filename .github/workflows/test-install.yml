@@ -28,10 +28,19 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
-          Get-ChildItem "$env:LOCALAPPDATA" -Filter "Git Light*" | Select-Object FullName
-          $exe = "$env:LOCALAPPDATA\Git Light\Git Light.exe"
-          if (-not (Test-Path $exe)) { throw "missing $exe" }
-          (Get-Item $exe).VersionInfo.FileVersion
+          Write-Host "--- LOCALAPPDATA ---"
+          Get-ChildItem $env:LOCALAPPDATA -Directory | Select-Object -ExpandProperty Name
+          Write-Host "--- HKCU uninstall entries ---"
+          Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' |
+            ForEach-Object { (Get-ItemProperty $_.PSPath).DisplayName } |
+            Where-Object { $_ -like '*Git*' }
+          Write-Host "--- scoop app dir ---"
+          Get-ChildItem "$env:USERPROFILE\scoop\apps\git-light" -Recurse -File -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty FullName
+          Write-Host "--- search ---"
+          Get-ChildItem $env:LOCALAPPDATA, "$env:LOCALAPPDATA\Programs", "C:\Program Files" -Filter "Git Light.exe" -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty FullName
+          throw "diagnostic run"
 
       - name: Check it uninstalls cleanly
         shell: pwsh
