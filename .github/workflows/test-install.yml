@@ -14,9 +14,12 @@ jobs:
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           Invoke-RestMethod get.scoop.sh | Invoke-Expression
 
+      # Scoop lands in the user PATH, which the runner's environment already
+      # captured; each step has to prepend the shims directory itself.
       - name: Install git-light from this bucket
         shell: pwsh
         run: |
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
           scoop bucket add ftuyama https://github.com/ftuyama/scoop-bucket
           scoop install git-light
           scoop list
@@ -24,6 +27,7 @@ jobs:
       - name: Check the app was installed
         shell: pwsh
         run: |
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
           Get-ChildItem "$env:LOCALAPPDATA" -Filter "Git Light*" | Select-Object FullName
           $exe = "$env:LOCALAPPDATA\Git Light\Git Light.exe"
           if (-not (Test-Path $exe)) { throw "missing $exe" }
@@ -32,5 +36,6 @@ jobs:
       - name: Check it uninstalls cleanly
         shell: pwsh
         run: |
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
           scoop uninstall git-light
           if (Test-Path "$env:LOCALAPPDATA\Git Light") { throw "uninstall left files behind" }
