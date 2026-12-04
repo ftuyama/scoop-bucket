@@ -1,0 +1,36 @@
+name: test-install
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod get.scoop.sh | Invoke-Expression
+
+      - name: Install git-light from this bucket
+        shell: pwsh
+        run: |
+          scoop bucket add ftuyama https://github.com/ftuyama/scoop-bucket
+          scoop install git-light
+          scoop list
+
+      - name: Check the app was installed
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:LOCALAPPDATA" -Filter "Git Light*" | Select-Object FullName
+          $exe = "$env:LOCALAPPDATA\Git Light\Git Light.exe"
+          if (-not (Test-Path $exe)) { throw "missing $exe" }
+          (Get-Item $exe).VersionInfo.FileVersion
+
+      - name: Check it uninstalls cleanly
+        shell: pwsh
+        run: |
+          scoop uninstall git-light
+          if (Test-Path "$env:LOCALAPPDATA\Git Light") { throw "uninstall left files behind" }
